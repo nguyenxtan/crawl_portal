@@ -6,12 +6,13 @@ services:
       POSTGRES_USER: crawl_user
       POSTGRES_PASSWORD: crawl_password
       POSTGRES_DB: crawl_truyen
+      POSTGRES_INITDB_ARGS: "-c max_connections=200"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U crawl_user"]
+      test: ["CMD-SHELL", "pg_isready -U crawl_user -d crawl_truyen"]
       interval: 10s
       timeout: 5s
       retries: 5
