@@ -15,6 +15,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - crawl_network
 
   redis:
     image: redis:7-alpine
@@ -26,13 +28,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - crawl_network
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: crawl_truyen_backend
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: sh -c "sleep 15 && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     volumes:
       - ./backend:/app
     ports:
