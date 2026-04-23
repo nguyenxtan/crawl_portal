@@ -6,7 +6,6 @@ services:
       POSTGRES_USER: crawl_user
       POSTGRES_PASSWORD: crawl_password
       POSTGRES_DB: crawl_truyen
-      POSTGRES_INITDB_ARGS: "-c max_connections=200"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
