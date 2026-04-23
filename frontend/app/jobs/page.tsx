@@ -27,7 +27,6 @@ interface Job {
 
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([])
-  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     fetchJobs()
@@ -41,8 +40,6 @@ export default function JobsPage() {
       setJobs(response.data)
     } catch (error) {
       console.error('Error fetching jobs:', error)
-    } finally {
-      setLoading(false)
     }
   }
 
