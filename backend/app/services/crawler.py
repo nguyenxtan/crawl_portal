@@ -128,87 +128,114 @@ def fetch_categories_from_source() -> List[Dict]:
         logger.error(f"[CRAWL] ✗ Error fetching categories: {type(e).__name__}: {e}")
         return []
 
-def fetch_stories_from_source(category_slug: str) -> List[Dict]:
+def fetch_stories_from_source(category_url: str, max_pages: int = 5) -> List[Dict]:
     """
-    Fetch stories from a category
-    Returns list of dicts with: id, title, url
+    Fetch stories from a category with pagination
+
+    Args:
+        category_url: Base URL of category
+        max_pages: Maximum pages to crawl (default: 5 for MVP)
+
+    Returns:
+        List of dicts with: title, url
     """
+    import time
+
     try:
-        logger.info(f"[CRAWL] Starting stories fetch for category: {category_slug}")
+        logger.info(f"[CRAWL] Starting stories fetch from: {category_url}")
+        logger.info(f"[CRAWL] Max pages: {max_pages}")
 
-        # First, fetch categories to get the category URL
-        categories = fetch_categories_from_source()
-        category_url = next(
-            (c["url"] for c in categories if c["slug"] == category_slug),
-            None
-        )
-
-        if not category_url:
-            logger.error(f"[CRAWL] ✗ Category not found: {category_slug}")
-            return []
-
-        logger.info(f"[CRAWL] Fetching from URL: {category_url}")
-        response = httpx.get(category_url, headers=HEADERS, timeout=15.0, follow_redirects=True)
-        response.raise_for_status()
-
-        soup = BeautifulSoup(response.content, 'html.parser')
         stories = []
         seen_urls = set()
+        page = 1
 
-        # Try multiple selectors for story links
-        selectors = [
-            'a[href*="/story/"]',
-            'a[href*="/truyen/"]',
-            '.story-item a',
-            '.story a',
-            '.book a',
-            'article a',
-        ]
+        while page <= max_pages:
+            # Build paginated URL
+            page_url = f"{category_url}?page={page}" if '?' not in category_url else f"{category_url}&page={page}"
 
-        found_links = []
-        for selector in selectors:
-            links = soup.select(selector)
-            found_links.extend(links)
+            logger.info(f"[CRAWL] Fetching page {page}: {page_url[:60]}...")
 
-        logger.info(f"[CRAWL] Total story links found: {len(found_links)}")
+            try:
+                response = httpx.get(page_url, headers=HEADERS, timeout=15.0, follow_redirects=True)
+                response.raise_for_status()
+            except httpx.TimeoutException:
+                logger.warning(f"[CRAWL] Timeout on page {page}, stopping")
+                break
+            except httpx.HTTPError as e:
+                logger.warning(f"[CRAWL] Error on page {page}: {e}, stopping")
+                break
 
-        for idx, link in enumerate(found_links[:100], 1):  # Limit to 100
-            href = link.get('href', '').strip()
-            title = link.get_text(strip=True)
+            soup = BeautifulSoup(response.content, 'html.parser')
 
-            # Clean title
-            title = clean_text(title)
+            # Try multiple selectors for story links
+            selectors = [
+                'a[href*="/story/"]',
+                'a[href*="/truyen/"]',
+                '.story-item a',
+                '.story a',
+                '.book a',
+                '.item a[href*="/"]',
+                'article a',
+            ]
 
-            # Validate
-            if not href or not title or len(title) < 2 or len(title) > 200:
-                logger.debug(f"[SKIP] Invalid story: href={href[:30]}, title={title[:30]}")
-                continue
+            found_links = []
+            for selector in selectors:
+                links = soup.select(selector)
+                found_links.extend(links)
 
-            # Skip category links
-            if any(x in href.lower() for x in ['the-loai', 'category', 'genres', '#']):
-                logger.debug(f"[SKIP] Category link: {href[:50]}")
-                continue
+            if not found_links:
+                logger.warning(f"[CRAWL] No story links found on page {page}, stopping")
+                break
 
-            full_url = urljoin(METRUYENCHU_BASE_URL, href)
+            logger.debug(f"[CRAWL] Found {len(found_links)} links on page {page}")
 
-            # Check for duplicates
-            if full_url in seen_urls:
-                logger.debug(f"[SKIP] Duplicate URL: {full_url[:50]}")
-                continue
+            page_stories = 0
+            for idx, link in enumerate(found_links, 1):
+                href = link.get('href', '').strip()
+                title = link.get_text(strip=True)
 
-            story = {
-                "id": create_slug(title),
-                "title": title,
-                "url": full_url
-            }
+                # Clean title
+                title = clean_text(title)
 
-            seen_urls.add(full_url)
-            stories.append(story)
-            logger.debug(f"[CRAWL] {idx}. {title[:50]}")
+                # Validate
+                if not href or not title or len(title) < 2 or len(title) > 200:
+                    logger.debug(f"[SKIP] Invalid: title_len={len(title)}, href_len={len(href)}")
+                    continue
 
-        logger.info(f"[CRAWL] ✓ Fetched {len(stories)} stories from {category_slug}")
+                # Skip navigation links
+                if any(x in href.lower() for x in ['the-loai', 'category', 'genres', '#', 'javascript:', 'mailto:']):
+                    logger.debug(f"[SKIP] Nav link: {href[:40]}")
+                    continue
+
+                full_url = urljoin(METRUYENCHU_BASE_URL, href)
+
+                # Check for duplicates
+                if full_url in seen_urls:
+                    logger.debug(f"[SKIP] Duplicate: {full_url[:50]}")
+                    continue
+
+                story = {
+                    "title": title,
+                    "url": full_url
+                }
+
+                seen_urls.add(full_url)
+                stories.append(story)
+                page_stories += 1
+                logger.debug(f"[CRAWL]   {page_stories}. {title[:45]}")
+
+            logger.info(f"[CRAWL] Page {page}: Added {page_stories} stories (total: {len(stories)})")
+
+            # Move to next page
+            page += 1
+
+            # Delay between requests (1 second for MVP stability)
+            if page <= max_pages:
+                time.sleep(1)
+
+        logger.info(f"[CRAWL] ✓ Finished fetching stories. Total: {len(stories)}")
         return stories
 
     except Exception as e:
-        logger.error(f"[CRAWL] ✗ Error fetching stories for {category_slug}: {e}")
+        logger.error(f"[CRAWL] ✗ Error fetching stories: {type(e).__name__}: {e}")
         return []
