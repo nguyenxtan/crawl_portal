@@ -5,7 +5,9 @@ from app.database import get_db
 from app.models.category import Category
 from typing import List
 from app.services.crawler import fetch_categories_from_source
+import logging
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 class CategoryResponse(BaseModel):
@@ -32,10 +34,15 @@ def get_categories(db: Session = Depends(get_db)):
 def fetch_categories(db: Session = Depends(get_db)):
     """Fetch categories from metruyenchu and save to database"""
     try:
+        logger.info("[API] POST /api/categories/fetch started")
+
         categories_data = fetch_categories_from_source()
 
         if not categories_data:
+            logger.error("[API] Failed to fetch any categories from source")
             raise HTTPException(status_code=500, detail="Failed to fetch categories from source")
+
+        logger.info(f"[API] Crawled {len(categories_data)} categories, now saving to DB...")
 
         new_count = 0
         for cat_data in categories_data:
@@ -51,8 +58,11 @@ def fetch_categories(db: Session = Depends(get_db)):
                 )
                 db.add(category)
                 new_count += 1
+                logger.debug(f"[DB] Saving new category: {cat_data.get('name')}")
 
         db.commit()
+        logger.info(f"[API] ✓ Saved {new_count} new categories to database")
+
         return {
             "status": "success",
             "message": f"Fetched and saved {len(categories_data)} categories",
@@ -65,4 +75,5 @@ def fetch_categories(db: Session = Depends(get_db)):
         raise
     except Exception as e:
         db.rollback()
+        logger.exception(f"[API] ✗ Error in fetch_categories: {e}")
         raise HTTPException(status_code=500, detail=str(e))

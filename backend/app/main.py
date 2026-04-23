@@ -4,17 +4,30 @@ from contextlib import asynccontextmanager
 from app.config import settings
 from app.routes import auth, categories, stories, jobs
 from app.init_db import init_db, seed_admin_user
+import logging
+import sys
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',
+    handlers=[
+        logging.StreamHandler(sys.stdout),
+    ]
+)
+
+logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: Initialize database
     init_db()
     seed_admin_user()
-    print("✓ API ready at http://0.0.0.0:8000")
-    print("✓ Swagger UI at http://0.0.0.0:8000/docs")
+    logger.info("✓ API ready at http://0.0.0.0:8000")
+    logger.info("✓ Swagger UI at http://0.0.0.0:8000/docs")
     yield
     # Shutdown
-    print("Shutting down...")
+    logger.info("Shutting down...")
 
 app = FastAPI(
     title="Crawl Truyện API",
