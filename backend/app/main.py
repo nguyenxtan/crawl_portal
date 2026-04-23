@@ -1,9 +1,27 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
 from app.config import settings
 from app.routes import auth, categories, stories, jobs
+from app.init_db import init_db, seed_admin_user
 
-app = FastAPI(title="Crawl Truyện API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Initialize database
+    init_db()
+    seed_admin_user()
+    print("✓ API ready at http://0.0.0.0:8000")
+    print("✓ Swagger UI at http://0.0.0.0:8000/docs")
+    yield
+    # Shutdown
+    print("Shutting down...")
+
+app = FastAPI(
+    title="Crawl Truyện API",
+    description="API for managing story crawling",
+    version="0.1.0",
+    lifespan=lifespan
+)
 
 app.add_middleware(
     CORSMiddleware,
