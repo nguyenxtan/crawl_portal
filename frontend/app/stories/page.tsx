@@ -1,10 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-
 export default function StoriesPage() {
-  const [selected, setSelected] = useState<number[]>([])
-
   return (
     <div className="p-8 ml-64">
       <h1 className="text-3xl font-bold text-orange-500 mb-6">Truyện</h1>
