@@ -19,6 +19,8 @@ class JobResponse(BaseModel):
     progress: float
     total_items: int
     processed_items: int
+    current_item: str | None
+    logs_json: str | None
     error_message: str | None
     created_at: str
     updated_at: str
@@ -26,6 +28,16 @@ class JobResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+    def get_logs(self) -> list:
+        """Parse logs JSON to list"""
+        if not self.logs_json:
+            return []
+        try:
+            import json
+            return json.loads(self.logs_json)
+        except:
+            return []
 
 class StartCrawlRequest(BaseModel):
     pass  # No parameters for now

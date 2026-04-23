@@ -86,6 +86,18 @@ def start_story_crawl_job(db: Session, job_id: int) -> Job:
         logger.debug(f"[JOB]   URL: {story.url[:60]}")
         logger.debug(f"[JOB]   Category ID: {story.category_id}")
 
+        # Update current item being processed
+        job.current_item = story.title
+
+        # Append to logs
+        log_entry = {
+            "idx": idx,
+            "title": story.title,
+            "category_id": story.category_id,
+            "url": story.url
+        }
+        job.append_log(log_entry)
+
         # Simulate crawl (for MVP, just log the story)
         # In future, this would:
         # - Fetch chapters from the story URL
