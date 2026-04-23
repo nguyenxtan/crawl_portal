@@ -13,5 +13,5 @@ COPY . .
 # Make startup script executable
 RUN chmod +x wait-for-db.sh
 
-# Start with health check and auto-reload for development
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Start with wait script and auto-reload for development
+CMD ["./wait-for-db.sh", "postgres", "5432", "crawl_user", "crawl_password", "crawl_truyen", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
