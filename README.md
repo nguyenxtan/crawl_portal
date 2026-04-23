@@ -1,6 +1,6 @@
-# Quản lý Crawl Truyện
+# Crawl Portal
 
-Web application for managing and crawling Vietnamese novel/story data from metruyenchu with user-controlled selection and progress tracking.
+Web application for crawling and managing content with user-controlled selection and real-time progress tracking.
 
 ## 🎯 Features
 

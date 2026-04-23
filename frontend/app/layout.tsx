@@ -3,8 +3,8 @@ import "./globals.css"
 import Sidebar from "@/components/Sidebar"
 
 export const metadata: Metadata = {
-  title: "Quản lý Crawl Truyện",
-  description: "Web application for managing story crawling",
+  title: "Crawl Portal",
+  description: "Content crawling and management platform",
 }
 
 export default function RootLayout({

@@ -31,7 +31,7 @@ export default function Home() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-white">
       <div className="w-full max-w-md p-8 bg-white rounded-lg border border-gray-200">
-        <h1 className="text-3xl font-bold text-center mb-8 text-orange-500">Crawl Truyện</h1>
+        <h1 className="text-3xl font-bold text-center mb-8 text-orange-500">Crawl Portal</h1>
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div>

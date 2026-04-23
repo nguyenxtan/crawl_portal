@@ -19,8 +19,8 @@ export default function Sidebar() {
   return (
     <aside className="w-64 sidebar h-screen fixed left-0 top-0 p-6">
       <div className="mb-10">
-        <h1 className="text-2xl font-bold text-orange-500">Crawl</h1>
-        <p className="text-sm text-gray-500">Quản lý truyện</p>
+        <h1 className="text-2xl font-bold text-orange-500">Crawl Portal</h1>
+        <p className="text-sm text-gray-500">Content Management</p>
       </div>
 
       <nav className="space-y-2">

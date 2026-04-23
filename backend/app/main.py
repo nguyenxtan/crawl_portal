@@ -30,8 +30,8 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down...")
 
 app = FastAPI(
-    title="Crawl Truyện API",
-    description="API for managing story crawling",
+    title="Crawl Portal API",
+    description="API for content crawling and management",
     version="0.1.0",
     lifespan=lifespan
 )
